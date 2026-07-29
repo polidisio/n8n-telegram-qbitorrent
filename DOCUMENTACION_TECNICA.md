@@ -11,7 +11,7 @@
 ```
 ┌─────────────────────────────────────────────────────────────────┐
 │                     TELEGRAM BOT (@SaraibaCLI_bot)              │
-│              Token: 8607407126:AAGPIVzU4tSFU3OCa...            │
+│              Token: [CONFIDENCIAL]                             │
 └──────────────────────────┬──────────────────────────────────────┘
                            │
                     Usuario envía torrent
@@ -23,7 +23,7 @@
 │  ┌──────────────────────────────────────────────────────────┐  │
 │  │ qBittorrent (puerto 8080)                                │  │
 │  │ - Descarga a: /mnt/hibrid/downloads/incomplete/          │  │
-│  │ - Credenciales: admin/analgilasa                         │  │
+│  │ - Credenciales: [Ver .env o config local]                │  │
 │  └──────────────────────────────────────────────────────────┘  │
 │                           │                                     │
 │                   Torrent completado                            │
@@ -51,8 +51,8 @@
     ┌──────↓──────┐  ┌──────↓──────┐  ┌─────↓──────────┐
     │  /mnt/series │  │  /mnt/mkv   │  │  Notificación  │
     │  (NFS mount) │  │  (NFS mount)│  │  Telegram      │
-    │  SERIES      │  │  PELÍCULAS  │  │  (Chat ID:     │
-    │              │  │             │  │  5640773790)   │
+    │  SERIES      │  │  PELÍCULAS  │  │  [Configurado] │
+    │              │  │             │  │  Localmente    │
     └──────┬───────┘  └──────┬──────┘  └────────────────┘
            │                 │
            ↓                 ↓
@@ -204,16 +204,16 @@ sudo systemctl stop torrent-mover
 ```python
 # Conexión qBittorrent
 QB_URL = "http://192.168.1.49:8080"
-QB_USER = "admin"
-QB_PASS = "analgilasa"
+QB_USER = "[CONFIGURAR_LOCALMENTE]"
+QB_PASS = "[CONFIGURAR_LOCALMENTE]"
 
 # Destinos NAS
 SERIES_PATH = "/mnt/series"
 MOVIES_PATH = "/mnt/mkv"
 
 # Telegram
-TELEGRAM_BOT = "8607407126:AAGPIVzU4tSFU3OCa0KVis9EgUUpovyTIUE"
-TELEGRAM_CHAT = "5640773790"
+TELEGRAM_BOT = "[CONFIGURAR_LOCALMENTE]"
+TELEGRAM_CHAT = "[CONFIGURAR_LOCALMENTE]"
 
 # Rutas de búsqueda
 SEARCH_PATHS = [
@@ -277,8 +277,8 @@ ls /mnt/mkv
 
 | Parámetro | Valor |
 |-----------|-------|
-| **Bot Token** | 8607407126:AAGPIVzU4tSFU3OCa0KVis9EgUUpovyTIUE |
-| **Chat ID** | 5640773790 |
+| **Bot Token** | [CONFIDENCIAL - Guardar en servidor] |
+| **Chat ID** | [CONFIDENCIAL - Guardar en servidor] |
 | **Bot URL** | https://t.me/SaraibaCLI_bot |
 | **Tipo** | Polling (sin webhook) |
 
@@ -297,11 +297,13 @@ ls /mnt/mkv
 ### 6.3 Prueba Manual
 
 ```bash
+# Usar variables de entorno configuradas localmente
 python3 << 'EOF'
 import requests
+import os
 
-TELEGRAM_BOT = "8607407126:AAGPIVzU4tSFU3OCa0KVis9EgUUpovyTIUE"
-CHAT_ID = "5640773790"
+TELEGRAM_BOT = os.getenv("TELEGRAM_BOT")
+CHAT_ID = os.getenv("TELEGRAM_CHAT")
 
 url = f"https://api.telegram.org/bot{TELEGRAM_BOT}/sendMessage"
 data = {"chat_id": CHAT_ID, "text": "✅ Test message"}
@@ -386,13 +388,16 @@ sudo journalctl -u torrent-mover > /tmp/torrent-logs.txt
 
 ---
 
-## 9. Credenciales Críticas
+## 9. Credenciales (CONFIDENCIALES - NO INCLUIDAS)
 
-| Servicio | URL | Usuario | Contraseña |
-|----------|-----|---------|-----------|
-| **qBittorrent** | 192.168.1.49:8080 | admin | analgilasa |
-| **NAS SSH** | 192.168.1.150 | admin | @Analgilasa$ |
-| **Telegram Bot** | @SaraibaCLI_bot | - | 8607407126:AAGPIVzU4tSFU3OCa0KVis9EgUUpovyTIUE |
+**IMPORTANTE:** Las credenciales se guardan localmente en el servidor, no en el repositorio público.
+
+Credenciales necesarias (almacenar de forma segura):
+- qBittorrent: usuario/contraseña
+- NAS SSH: usuario/contraseña  
+- Telegram Bot: token y chat ID
+
+Guardar en `.env` o variables de entorno del servidor.
 
 ---
 
