@@ -1,20 +1,21 @@
-# n8n Telegram → qBittorrent Automation
+# Telegram → qBittorrent → NAS Automation
 
-A complete Docker setup for automating torrent uploads from Telegram to qBittorrent using n8n.
+Automated system for downloading torrents from Telegram and organizing them on a NAS storage.
 
 ## Quick Start
 
 ### Prerequisites
 - Docker & Docker Compose
-- qBittorrent running on port 8080 (credentials: admin/analgilasa)
-- Telegram bot token
+- qBittorrent (port 8080)
+- NAS storage (NFS)
+- Telegram bot (configured locally)
 
 ### Installation
 
 1. Clone this repository:
 ```bash
-git clone https://github.com/YOUR-USERNAME/n8n-telegram-qbittorrent.git
-cd n8n-telegram-qbittorrent
+git clone https://github.com/polidisio/n8n-telegram-qbitorrent.git
+cd n8n-telegram-qbitorrent
 ```
 
 2. Start the services:
@@ -22,9 +23,9 @@ cd n8n-telegram-qbittorrent
 docker-compose up -d
 ```
 
-3. Access n8n:
+3. Access qBittorrent:
 ```
-http://192.168.1.49:5678
+http://192.168.1.49:8080
 ```
 
 ## Architecture
@@ -32,102 +33,116 @@ http://192.168.1.49:5678
 ```
 Telegram Bot
     ↓
-Poll Telegram Updates (every 5 seconds)
+User sends torrent/magnet link
     ↓
-Check for new messages
+qBittorrent receives and downloads
     ↓
-Add to qBittorrent
+Torrent completes
+    ↓
+Systemd service detects completion
+    ↓
+Organize by type (Series/Movies)
+    ↓
+Copy to NAS storage
     ↓
 Send confirmation to Telegram
-    ↓
-Download starts in qBittorrent
 ```
 
-## Configuration
+## How It Works
 
-Edit `docker-compose.yml` to customize:
-- `N8N_HOST`: Your server IP (default: 192.168.1.49)
-- `N8N_PORT`: n8n port (default: 5678)
-- Environment variables for qBittorrent credentials
+The system runs a systemd service that:
 
-## Workflow Details
-
-The n8n workflow consists of:
-
-1. **Poll Interval** - Schedule trigger (5 second intervals)
-2. **Get Telegram Updates** - HTTP request to Telegram API
-3. **Check For Messages** - Conditional check for new messages
-4. **Process Torrent** - Add torrent to qBittorrent
-5. **Send Reply** - Confirmation message to Telegram
+1. Monitors qBittorrent every 30 seconds
+2. Detects completed torrents
+3. Categorizes content (series vs movies)
+4. Copies to appropriate NAS folders
+5. Sends Telegram confirmation
+6. Logs processed items to prevent duplicates
 
 ## Files
 
 - `docker-compose.yml` - Service definitions
-- `Dockerfile` - n8n image with Node.js v20
-- `docs/setup.md` - Detailed setup documentation
-- `docs/troubleshooting.md` - Common issues and fixes
+- `Dockerfile` - qBittorrent image
+- `docs/DOCUMENTACION_TECNICA.md` - Complete technical documentation
+- `.gitignore` - Excludes sensitive data
 
 ## Usage
 
 ### From Telegram
 
 1. Send a torrent file or magnet link to your bot
-2. Bot confirms: ✅ Torrent added
-3. Check qBittorrent - download starts in `/mnt/series`
+2. qBittorrent receives and starts downloading
+3. When complete, system automatically organizes content
+4. Bot confirms with ✅ message
+5. Access files on NAS storage
 
 ### Management Commands
 
 ```bash
-# View logs
-docker logs n8n_n8n_1 -f
+# View service status
+sudo systemctl status torrent-mover
 
-# Restart n8n
-docker-compose restart n8n
+# View recent logs
+sudo journalctl -u torrent-mover -f
+
+# Restart service
+sudo systemctl restart torrent-mover
 
 # Stop all services
 docker-compose down
-
-# Rebuild (for code changes)
-docker-compose build --no-cache
 ```
+
+## Configuration
+
+Edit `docker-compose.yml` for your environment:
+- Ports and IP addresses
+- Volume mount points
+- Environment variables
+
+Store sensitive credentials in `.env` or local environment variables.
 
 ## Troubleshooting
 
-**Webhook errors in logs?**
-```bash
-curl https://api.telegram.org/bot{TOKEN}/deleteWebhook
-```
-
-**n8n won't start?**
-- Check: `docker ps`
-- Restart: `docker-compose restart n8n`
-- Logs: `docker logs n8n_n8n_1`
+**Service not running?**
+- Check: `sudo systemctl status torrent-mover`
+- Logs: `sudo journalctl -u torrent-mover -n 50`
+- Restart: `sudo systemctl restart torrent-mover`
 
 **Torrents not appearing?**
 - Verify qBittorrent is accessible
-- Check `/mnt/series` exists and has proper permissions
-- Verify credentials: admin/analgilasa
+- Check NAS mounts: `df -h | grep -E "series|mkv"`
+- Check permissions: `ls -la /mnt/series /mnt/mkv`
+
+**NFS not mounted?**
+- Remount: `sudo mount -t nfs 192.168.1.150:/volume1/SERIES /mnt/series`
+- Check fstab for persistent config
 
 ## Tech Stack
 
-- **n8n**: 2.8.4
-- **Node.js**: 20-alpine
-- **Docker**: Latest
+- **Python**: 3.x (automation script)
 - **qBittorrent**: 5+
+- **systemd**: Service orchestration
+- **Docker**: Container runtime
+- **NFS**: Network storage
 
 ## Security Notes
 
 ⚠️ **IMPORTANT:** Never commit:
-- `data/database.sqlite` (contains workflow data)
-- Bot tokens or API keys
+- Credentials or API keys
+- Bot tokens
 - Database files
-- Environment-specific credentials
+- Configuration with sensitive data
 
-Use `.gitignore` to exclude these files.
+Use `.gitignore` to exclude these files. Store credentials locally or in environment variables.
 
-## Support
+## Documentation
 
-For issues or questions, check the troubleshooting section in `docs/setup.md`.
+For complete technical documentation, see `docs/DOCUMENTACION_TECNICA.md`:
+- Architecture details
+- Service configuration
+- Network setup
+- Monitoring and maintenance
+- Troubleshooting guide
 
 ## License
 
