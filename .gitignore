@@ -1,0 +1,35 @@
+# n8n database and data
+data/database.sqlite*
+data/n8nEventLog*
+data/nodes/
+data/storage/
+
+# Environment files
+.env
+.env.local
+
+# Credentials (never commit sensitive info)
+*.key
+*.pem
+
+# Docker volumes
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Temporary files
+tmp/
+temp/
