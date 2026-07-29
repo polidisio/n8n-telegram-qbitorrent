@@ -1,134 +1,189 @@
-# n8n Telegram → qBittorrent Automation
+# Telegram → qBittorrent Automation
 
-A complete Docker setup for automating torrent uploads from Telegram to qBittorrent using n8n.
+Sistema automatizado para mover torrents completados de qBittorrent a carpetas organizadas en el NAS, con notificaciones a Telegram.
 
-## Quick Start
+**Estado:** ✅ Operacional
+**Implementación activa:** Python + systemd (`torrent-mover.service`)
+**Última actualización:** 29 Julio 2026
 
-### Prerequisites
-- Docker & Docker Compose
-- qBittorrent running on port 8080 (credentials: admin/analgilasa)
-- Telegram bot token
+> **Nota:** Este repositorio históricamente usó n8n. La implementación actual usa un script Python con systemd. El Docker setup de n8n está保留 pero **no está activo**.
 
-### Installation
+---
 
-1. Clone this repository:
-```bash
-git clone https://github.com/YOUR-USERNAME/n8n-telegram-qbittorrent.git
-cd n8n-telegram-qbittorrent
-```
-
-2. Start the services:
-```bash
-docker-compose up -d
-```
-
-3. Access n8n:
-```
-http://192.168.1.49:5678
-```
-
-## Architecture
+## Arquitectura Actual
 
 ```
-Telegram Bot
-    ↓
-Poll Telegram Updates (every 5 seconds)
-    ↓
-Check for new messages
-    ↓
-Add to qBittorrent
-    ↓
-Send confirmation to Telegram
-    ↓
-Download starts in qBittorrent
+qBittorrent (192.168.1.49:8080)
+    ↓ torrent completado (100%)
+torrent-mover.py (systemd, cada 30s)
+    ↓ detecta y mueve archivo
+NAS (/mnt/series → SERIES, /mnt/mkv → PELÍCULAS)
+    ↓ notificación
+Telegram (@SaraibaCLI_bot)
 ```
 
-## Configuration
+---
 
-Edit `docker-compose.yml` to customize:
-- `N8N_HOST`: Your server IP (default: 192.168.1.49)
-- `N8N_PORT`: n8n port (default: 5678)
-- Environment variables for qBittorrent credentials
+## Componentes Activos
 
-## Workflow Details
+| Componente | Tecnología | Ubicación |
+|---|---|---|
+| Script automatización | Python 3 | `/home/jmaudisio/scripts/torrent_mover.py` |
+| Servicio | systemd | `/etc/systemd/system/torrent-mover.service` |
+| Cliente torrents | qBittorrent 5+ | Mac mini `:8080` |
+| Notificaciones | Telegram Bot API | `@SaraibaCLI_bot` |
+| Almacenamiento | NFS mounts | `/mnt/series`, `/mnt/mkv` |
 
-The n8n workflow consists of:
+---
 
-1. **Poll Interval** - Schedule trigger (5 second intervals)
-2. **Get Telegram Updates** - HTTP request to Telegram API
-3. **Check For Messages** - Conditional check for new messages
-4. **Process Torrent** - Add torrent to qBittorrent
-5. **Send Reply** - Confirmation message to Telegram
+## Flujo de Datos
 
-## Files
+```
+1. torrent_mover.py ejecuta cada 30s (systemd loop)
+2. Consulta qBittorrent: GET /api/v2/torrents/info?filter=completed
+3. Para cada torrent completado:
+   - Verifica si ya fue procesado (log JSON)
+   - Busca archivo en /mnt/hibrid/downloads/incomplete/
+   - Detecta tipo: serie (S##E##) vs película
+   - Copia a destino: /mnt/series o /mnt/mkv
+   - Registra en ~/.torrent_mover_log.json
+   - Envía notificación a Telegram
+4. Espera 30s y repite
+```
 
-- `docker-compose.yml` - Service definitions
-- `Dockerfile` - n8n image with Node.js v20
-- `docs/setup.md` - Detailed setup documentation
-- `docs/troubleshooting.md` - Common issues and fixes
+---
 
-## Usage
+## Instalación
 
-### From Telegram
-
-1. Send a torrent file or magnet link to your bot
-2. Bot confirms: ✅ Torrent added
-3. Check qBittorrent - download starts in `/mnt/series`
-
-### Management Commands
+### 1. Script Python
 
 ```bash
-# View logs
-docker logs n8n_n8n_1 -f
-
-# Restart n8n
-docker-compose restart n8n
-
-# Stop all services
-docker-compose down
-
-# Rebuild (for code changes)
-docker-compose build --no-cache
+# Guardar en:
+/home/jmaudisio/scripts/torrent_mover.py
 ```
+
+### 2. Servicio systemd
+
+**Archivo:** `/etc/systemd/system/torrent-mover.service`
+
+```ini
+[Unit]
+Description=Torrent Mover Service
+After=network.target
+
+[Service]
+Type=simple
+User=jmaudisio
+ExecStart=/usr/bin/bash -c 'while true; do python3 /home/jmaudisio/scripts/torrent_mover.py 2>/dev/null; sleep 30; done'
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+# Activar servicio
+sudo systemctl daemon-reload
+sudo systemctl enable torrent-mover
+sudo systemctl start torrent-mover
+
+# Ver estado
+sudo systemctl status torrent-mover
+
+# Ver logs en tiempo real
+sudo journalctl -u torrent-mover -f
+
+# Reiniciar
+sudo systemctl restart torrent-mover
+```
+
+---
+
+## Configuración
+
+### Variables en torrent_mover.py
+
+```python
+QB_URL = "http://192.168.1.49:8080"
+QB_USER = "admin"
+QB_PASS = "analgilasa"
+
+SERIES_PATH = "/mnt/series"
+MOVIES_PATH = "/mnt/mkv"
+
+TELEGRAM_BOT = "8607407126:***"      # Token del bot
+TELEGRAM_CHAT = "5640773790"         # Chat ID
+
+SEARCH_PATHS = [
+    "/mnt/hibrid/downloads/incomplete",
+    "/downloads/incomplete",
+    "/mnt/series",
+    "/downloads",
+]
+
+LOG_FILE = os.path.expanduser("~/.torrent_mover_log.json")
+```
+
+### Detección de tipo
+
+- **Serie:** contiene patrón `S##E##` (ej: `S01E05`, `s2e3`)
+- **Película:** cualquier otro nombre
+
+---
+
+## Montajes NFS
+
+```bash
+# Series → /mnt/series
+192.168.1.150:/volume1/SERIES  →  /mnt/series
+
+# Películas → /mnt/mkv
+192.168.1.150:/volume1/MKV     →  /mnt/mkv
+
+# Verificar
+df -h | grep -E "series|mkv"
+```
+
+---
+
+## Monitoreo
+
+```bash
+# Estado del servicio
+sudo systemctl status torrent-mover
+
+# Logs
+sudo journalctl -u torrent-mover -n 50
+
+# Últimos archivos procesados
+cat ~/.torrent_mover_log.json | python3 -m json.tool
+
+# Archivos en destino
+ls -lht /mnt/mkv | head -5
+ls -lht /mnt/series | head -5
+```
+
+---
 
 ## Troubleshooting
 
-**Webhook errors in logs?**
+| Problema | Solución |
+|---|---|
+| Notificaciones no llegan | Verificar Chat ID: `curl https://api.telegram.org/bot{TOKEN}/getUpdates` |
+| Archivos no se mueven | Verificar permisos NFS: `ls -la /mnt/mkv /mnt/series` |
+| Servicio no corre | `sudo systemctl restart torrent-mover` |
+| Archivo "pegado" en log | Editar `~/.torrent_mover_log.json` y remover entrada |
+| qBittorrent no responde | Verificar credenciales y que puerto 8080 está abierto |
+
+---
+
+## Docker n8n (Inactivo)
+
+El directorio incluye Docker setup para n8n que **no está activo**. Loquel fue reemplazado por `torrent_mover.py` debido a problemas con Node.js 24 y el task runner de n8n.
+
+Para desactivar n8n si alguna vez se reactivara:
 ```bash
-curl https://api.telegram.org/bot{TOKEN}/deleteWebhook
+cd /home/jmaudisio/n8n
+docker-compose down
 ```
-
-**n8n won't start?**
-- Check: `docker ps`
-- Restart: `docker-compose restart n8n`
-- Logs: `docker logs n8n_n8n_1`
-
-**Torrents not appearing?**
-- Verify qBittorrent is accessible
-- Check `/mnt/series` exists and has proper permissions
-- Verify credentials: admin/analgilasa
-
-## Tech Stack
-
-- **n8n**: 2.8.4
-- **Node.js**: 20-alpine
-- **Docker**: Latest
-- **qBittorrent**: 5+
-
-## Security Notes
-
-⚠️ **IMPORTANT:** Never commit:
-- `data/database.sqlite` (contains workflow data)
-- Bot tokens or API keys
-- Database files
-- Environment-specific credentials
-
-Use `.gitignore` to exclude these files.
-
-## Support
-
-For issues or questions, check the troubleshooting section in `docs/setup.md`.
-
-## License
-
-MIT

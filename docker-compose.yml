@@ -1,3 +1,12 @@
+# ⚠️ INACTIVO — Reemplazado por torrent_mover.py + systemd
+#
+# Este setup de n8n NO está activo (container: Exited).
+# La implementación actual usa: /home/jmaudisio/scripts/torrent_mover.py
+#
+# Si se necesitara en el futuro:
+#   cd /home/jmaudisio/n8n && docker-compose up -d
+#   (requiere Node.js 20-alpine + N8N_NODES_CODEEXECUTION_MODE=inline)
+
 services:
   n8n:
     build: .
