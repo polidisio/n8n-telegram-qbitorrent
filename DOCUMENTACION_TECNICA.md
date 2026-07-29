@@ -75,7 +75,6 @@
 | **Descargas** | `/mnt/hibrid/downloads/incomplete/` | Carpeta de descarga temporal |
 | **Script Mover** | `/home/jmaudisio/scripts/torrent_mover.py` | Script de movimiento automático |
 | **Servicio systemd** | `/etc/systemd/system/torrent-mover.service` | Configuración del servicio |
-| **Docker compose** | `/home/jmaudisio/n8n/` | (Desactivado - no usado) |
 | **Log de procesados** | `~/.torrent_mover_log.json` | Registro de torrents procesados |
 
 ### 2.2 NAS (192.168.1.150)
@@ -90,12 +89,10 @@
 ```
 Repository: https://github.com/polidisio/n8n-telegram-qbitorrent
 Contenido:
-  ├── Dockerfile (Node.js v20)
-  ├── docker-compose.yml
   ├── README.md
   ├── .gitignore
   └── docs/
-      └── setup.md
+      └── DOCUMENTACION_TECNICA.md
 ```
 
 ---
@@ -410,8 +407,7 @@ Guardar en `.env` o variables de entorno del servidor.
 | **Telegram API** | Bot API v6+ | Notificaciones |
 | **NFS** | v4 | Almacenamiento en red |
 | **systemd** | - | Orquestación de servicio |
-| **Docker** | Latest | (Desactivado - n8n) |
-| **n8n** | 2.8.4 | (Desactivado - no necesario) |
+| **Docker** | Latest | Contenedor qBittorrent |
 
 ---
 
@@ -461,15 +457,13 @@ Componentes activos:
   ✅ Script Python (/home/jmaudisio/scripts/torrent_mover.py)
   ✅ Notificaciones Telegram
   ✅ NFS mounts (/mnt/series, /mnt/mkv)
-
-Componentes desactivados:
-  ❌ n8n (no necesario)
+  ✅ Autoarranque en boot
 
 Último estado:
-  - Servicio: RUNNING desde hace 2+ horas
+  - Servicio: RUNNING (autoarranque configurado)
   - Memoria: ~1GB
   - CPU: Mínimo (solo cuando ejecuta cada 30s)
-  - Procesados: +5 torrents
+  - Procesados: múltiples torrents
   - Notificaciones: ✅ Funcionando
 ```
 
