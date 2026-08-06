@@ -1,0 +1,181 @@
+{
+  "system": {
+    "name": "Torrent Automation System",
+    "version": "1.0.0",
+    "created": "2026-08-06",
+    "author": "Jose Audisio",
+    "status": "production"
+  },
+  "components": {
+    "telegram_bot": {
+      "name": "Telegram Bot",
+      "type": "external",
+      "endpoint": "https://api.telegram.org",
+      "polling_interval": 5,
+      "timeout": 10,
+      "functions": ["receive_messages", "send_notifications"]
+    },
+    "telegram_qbittorrent_script": {
+      "name": "telegram_qbittorrent.py",
+      "type": "service",
+      "path": "/home/jmaudisio/bin/telegram_qbittorrent.py",
+      "language": "python3",
+      "execution": "permanent_loop",
+      "polling_interval": 5,
+      "dependencies": ["requests", "urllib"],
+      "functions": ["receive_messages", "parse_urls", "authenticate_qb", "add_torrents"]
+    },
+    "qbittorrent": {
+      "name": "qBittorrent-nox",
+      "type": "daemon",
+      "path": "/usr/bin/qbittorrent-nox",
+      "port": 8989,
+      "protocol": "http",
+      "auth": {
+        "type": "basic",
+        "username": "admin",
+        "password_env": "QB_PASS"
+      },
+      "paths": {
+        "downloads": "/mnt/incomplete/",
+        "config": "~/.config/qBittorrent/",
+        "data": "~/.local/share/qBittorrent/"
+      },
+      "api_version": "v2",
+      "endpoints": {
+        "login": "/api/v2/auth/login",
+        "torrents_info": "/api/v2/torrents/info",
+        "torrents_add": "/api/v2/torrents/add",
+        "preferences": "/api/v2/app/preferences"
+      }
+    },
+    "torrent_mover_service": {
+      "name": "torrent_mover.py",
+      "type": "systemd_service",
+      "path": "/home/jmaudisio/n8n-telegram-qbitorrent/scripts/torrent_mover.py",
+      "language": "python3",
+      "execution": "systemd_loop",
+      "polling_interval": 30,
+      "restart_on_failure": true,
+      "restart_delay": 10,
+      "dependencies": ["requests", "python-dotenv"],
+      "functions": ["detect_completed", "classify_content", "copy_to_nas", "notify_telegram"]
+    },
+    "nas": {
+      "name": "Network Attached Storage",
+      "type": "external",
+      "protocol": "nfs",
+      "mount_points": [
+        {
+          "mount": "/mnt/series",
+          "content": "TV Series",
+          "size_limit": "5TB"
+        },
+        {
+          "mount": "/mnt/mkv",
+          "content": "Movies",
+          "size_limit": "5TB"
+        }
+      ]
+    }
+  },
+  "environment": {
+    "telegram": {
+      "BOT_TOKEN": "8607407126:AAGPIVzU4tSFU3OCa0KVis9EgUUpovyTIUE",
+      "CHAT_ID": "5640773790",
+      "description": "Telegram Bot credentials"
+    },
+    "qbittorrent": {
+      "URL": "http://192.168.1.49:8989",
+      "USER": "admin",
+      "PASS": "analgilasa",
+      "description": "qBittorrent API credentials"
+    },
+    "storage": {
+      "SERIES_PATH": "/mnt/series",
+      "MOVIES_PATH": "/mnt/mkv",
+      "DOWNLOAD_PATH": "/mnt/incomplete/",
+      "description": "NAS mount paths"
+    },
+    "logging": {
+      "LOG_DIR": "~/.torrent_mover_logs",
+      "LOG_FILE": "~/.torrent_mover_log.json",
+      "description": "Log file locations"
+    }
+  },
+  "workflows": {
+    "add_torrent": {
+      "trigger": "user_sends_telegram_message",
+      "steps": [
+        "telegram_qbittorrent.py polling",
+        "parse_message_url",
+        "validate_torrent_file",
+        "authenticate_qbittorrent",
+        "api_call_torrents_add",
+        "qbittorrent_starts_download",
+        "send_confirmation_telegram"
+      ],
+      "expected_duration": "2-5 seconds"
+    },
+    "move_completed": {
+      "trigger": "torrent_marked_complete",
+      "steps": [
+        "systemd_timer_triggers",
+        "torrent_mover.py starts",
+        "get_completed_torrents_list",
+        "check_if_already_processed",
+        "classify_content_type",
+        "determine_destination",
+        "copy_file_to_nas",
+        "register_in_log",
+        "send_notification_telegram",
+        "exit_gracefully"
+      ],
+      "expected_duration": "30-300 seconds (depends on file size)"
+    }
+  },
+  "error_handling": {
+    "authentication_failure": {
+      "error_code": "no_session",
+      "cause": "Invalid credentials or expired session",
+      "recovery": "Retry with exponential backoff, max 3 attempts",
+      "fallback": "Log error and alert user"
+    },
+    "connection_timeout": {
+      "error_code": "timeout",
+      "cause": "qBittorrent or NAS unreachable",
+      "recovery": "Wait 60 seconds, then retry",
+      "fallback": "Queue for retry on next cycle"
+    },
+    "disk_full": {
+      "error_code": "ENOSPC",
+      "cause": "NAS storage full",
+      "recovery": "Alert user, stop new downloads",
+      "fallback": "Pause incoming requests"
+    }
+  },
+  "monitoring": {
+    "health_check_interval": 60,
+    "metrics": [
+      "qbittorrent_connectivity",
+      "nas_mount_status",
+      "disk_space_percentage",
+      "active_downloads_count",
+      "memory_usage",
+      "cpu_usage"
+    ]
+  },
+  "security": {
+    "authentication": {
+      "telegram_bot": "API Token (external)",
+      "qbittorrent": "Basic Auth (local network)",
+      "nas": "NFS mounting (LAN only)"
+    },
+    "secrets": [
+      "TELEGRAM_BOT",
+      "TELEGRAM_CHAT",
+      "QB_PASS"
+    ],
+    "notes": "All secrets must be in .env, never in code"
+  }
+}

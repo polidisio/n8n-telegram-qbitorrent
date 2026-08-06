@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flujo de Trabajo - Torrent Automation System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.6.1/mermaid.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+        
+        .tabs {
+            display: flex;
+            background: #f5f5f5;
+            border-bottom: 2px solid #ddd;
+        }
+        
+        .tab-btn {
+            padding: 15px 30px;
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            color: #666;
+        }
+        
+        .tab-btn:hover {
+            background: #e0e0e0;
+        }
+        
+        .tab-btn.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+        
+        .content {
+            padding: 30px;
+        }
+        
+        .tab-content {
+            display: none;
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .mermaid {
+            display: flex;
+            justify-content: center;
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .section {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f9f9f9;
+            border-left: 4px solid #667eea;
+            border-radius: 4px;
+        }
+        
+        .section h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+        
+        .section p {
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .status-box {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .status-item {
+            padding: 15px;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .status-item .label {
+            font-size: 12px;
+            color: #999;
+            text-transform: uppercase;
+        }
+        
+        .status-item .value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-top: 5px;
+        }
+        
+        .status-item.ok .value {
+            color: #27ae60;
+        }
+        
+        .status-item.warning .value {
+            color: #f39c12;
+        }
+        
+        .status-item.error .value {
+            color: #e74c3c;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+        }
+        
+        tr:hover {
+            background: #f5f5f5;
+        }
+        
+        .footer {
+            background: #f5f5f5;
+            padding: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 14px;
+        }
+        
+        .code-block {
+            background: #282c34;
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 4px;
+            overflow-x: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 Torrent Automation System</h1>
+            <p>Diagrama Interactivo de Flujo de Trabajo</p>
+        </div>
+        
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab(event, 'overview')">Descripción General</button>
+            <button class="tab-btn" onclick="switchTab(event, 'add-torrent')">Agregar Torrent</button>
+            <button class="tab-btn" onclick="switchTab(event, 'move-file')">Mover Completado</button>
+            <button class="tab-btn" onclick="switchTab(event, 'architecture')">Arquitectura</button>
+            <button class="tab-btn" onclick="switchTab(event, 'troubleshooting')">Solución de Problemas</button>
+        </div>
+        
+        <div class="content">
+            <!-- TAB 1: Overview -->
+            <div id="overview" class="tab-content active">
+                <h2>📊 Descripción General del Sistema</h2>
+                
+                <div class="mermaid">
+                    graph LR
+                    A["👤 Usuario<br/>Telegram"] -->|"Envía enlace"| B["🤖 Telegram Bot<br/>@torrents_bot"]
+                    B -->|"API"| C["⚙️ telegram_qbittorrent.py<br/>Loop 5s"]
+                    C -->|"HTTP API:8989"| D["📥 qBittorrent<br/>Descargador"]
+                    D -->|"Archivo completo"| E["📂 /mnt/incomplete/"]
+                    E -->|"Monitor 30s"| F["🔄 torrent_mover.py<br/>systemd"]
+                    F -->|"Clasifica + Copia"| G["🎬 /mnt/series<br/>📺 /mnt/mkv"]
+                    F -->|"Notificación"| H["✅ Telegram<br/>Confirmación"]
+                </div>
+                
+                <div class="status-box">
+                    <div class="status-item ok">
+                        <div class="label">Telegram Bot</div>
+                        <div class="value">✅ Activo</div>
+                    </div>
+                    <div class="status-item ok">
+                        <div class="label">qBittorrent</div>
+                        <div class="value">✅ Puerto 8989</div>
+                    </div>
+                    <div class="status-item ok">
+                        <div class="label">NAS Montado</div>
+                        <div class="value">✅ Conectado</div>
+                    </div>
+                    <div class="status-item ok">
+                        <div class="label">Scripts</div>
+                        <div class="value">✅ Ejecutando</div>
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h3>Características Principales</h3>
+                    <p>
+                        ✅ Descarga automática de torrents desde Telegram<br>
+                        ✅ Organización inteligente (series/películas)<br>
+                        ✅ Notificaciones en tiempo real<br>
+                        ✅ Logging completo y trazabilidad<br>
+                        ✅ Tolerancia a fallos y reintentos automáticos
+                    </p>
+                </div>
+            </div>
+            
+            <!-- TAB 2: Add Torrent -->
+            <div id="add-torrent" class="tab-content">
+                <h2>➕ Flujo: Agregar Torrent</h2>
+                
+                <div class="mermaid">
+                    sequenceDiagram
+                        participant U as Usuario
+                        participant TG as Telegram API
+                        participant Script as telegram_qbittorrent.py
+                        participant QB as qBittorrent
+                        
+                        U->>TG: /add [URL]
+                        TG->>Script: getUpdates() poll
+                        Script->>Script: Parse mensaje
+                        Script->>QB: POST /api/v2/auth/login
+                        QB-->>Script: SID Cookie
+                        Script->>QB: POST /api/v2/torrents/add
+                        QB-->>Script: 200 OK
+                        QB->>QB: Inicia descarga
+                        Script->>TG: sendMessage("✅ Agregado")
+                        TG-->>U: Confirmación
+                </div>
+                
+                <div class="section">
+                    <h3>Pasos Detallados</h3>
+                    <table>
+                        <tr>
+                            <th>Paso</th>
+                            <th>Componente</th>
+                            <th>Acción</th>
+                            <th>Tiempo Esperado</th>
+                        </tr>
+                        <tr>
+                            <td>1</td>
+                            <td>Usuario</td>
+                            <td>Envía mensaje a Telegram Bot</td>
+                            <td>Inmediato</td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td>telegram_qbittorrent.py</td>
+                            <td>Recibe y parsea mensaje</td>
+                            <td>&lt; 1s</td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td>Script</td>
+                            <td>Autentica en qBittorrent</td>
+                            <td>&lt; 2s</td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td>qBittorrent</td>
+                            <td>Agrega torrent a cola</td>
+                            <td>&lt; 1s</td>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td>qBittorrent</td>
+                            <td>Inicia descarga</td>
+                            <td>&lt; 5s</td>
+                        </tr>
+                        <tr>
+                            <td>6</td>
+                            <td>Script</td>
+                            <td>Envía confirmación a Telegram</td>
+                            <td>&lt; 2s</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+            
+            <!-- TAB 3: Move File -->
+            <div id="move-file" class="tab-content">
+                <h2>🔄 Flujo: Mover Archivo Completado</h2>
+                
+                <div class="mermaid">
+                    graph TD
+                    A["systemd timer<br/>(cada 30s)"] -->|"trigger"| B["torrent_mover.py<br/>inicia"]
+                    B -->|"GET /torrents/info"| C["qBittorrent<br/>lista completados"]
+                    C -->|"JSON"| D{"¿Ya<br/>procesado?"}
+                    D -->|"Sí"| E["Skip"]
+                    D -->|"No"| F["Clasifica<br/>S##E## = Serie"]
+                    F -->|"Es Serie"| G["Destino:<br/>/mnt/series"]
+                    F -->|"No es Serie"| H["Destino:<br/>/mnt/mkv"]
+                    G -->|"shutil.copy2"| I["Copia archivo"]
+                    H -->|"shutil.copy2"| I
+                    I -->|"success"| J["Registra en JSON log"]
+                    J -->|"envía"| K["Notificación<br/>Telegram"]
+                    K -->|"exit"| L["Espera 30s"]
+                </div>
+                
+                <div class="section">
+                    <h3>Lógica de Clasificación</h3>
+                    <p>
+                        <strong>Serie</strong>: Contiene patrón S##E## (ej: S01E01)<br>
+                        └─ Destino: /mnt/series<br>
+                        <br>
+                        <strong>Película</strong>: No cumple patrón de serie<br>
+                        └─ Destino: /mnt/mkv
+                    </p>
+                </div>
+            </div>
+            
+            <!-- TAB 4: Architecture -->
+            <div id="architecture" class="tab-content">
+                <h2>🏗️ Arquitectura del Sistema</h2>
+                
+                <div class="section">
+                    <h3>Componentes Principales</h3>
+                    <table>
+                        <tr>
+                            <th>Componente</th>
+                            <th>Tipo</th>
+                            <th>Puerto/Path</th>
+                            <th>Status</th>
+                        </tr>
+                        <tr>
+                            <td>Telegram Bot</td>
+                            <td>API Externa</td>
+                            <td>api.telegram.org</td>
+                            <td>✅ Activo</td>
+                        </tr>
+                        <tr>
+                            <td>telegram_qbittorrent.py</td>
+                            <td>Script Python</td>
+                            <td>~/bin/</td>
+                            <td>✅ Corriendo</td>
+                        </tr>
+                        <tr>
+                            <td>qBittorrent-nox</td>
+                            <td>Daemon</td>
+                            <td>8989</td>
+                            <td>✅ Escuchando</td>
+                        </tr>
+                        <tr>
+                            <td>torrent_mover.py</td>
+                            <td>systemd Service</td>
+                            <td>~/n8n-telegram-qbitorrent/</td>
+                            <td>✅ Activo</td>
+                        </tr>
+                        <tr>
+                            <td>NAS</td>
+                            <td>NFS Mount</td>
+                            <td>/mnt/series, /mnt/mkv</td>
+                            <td>✅ Montado</td>
+                        </tr>
+                    </table>
+                </div>
+                
+                <div class="section">
+                    <h3>Comunicación Entre Componentes</h3>
+                    <p>
+                        <strong>Telegram API ↔ telegram_qbittorrent.py</strong><br>
+                        └─ HTTP Polling (getUpdates cada 5s)<br>
+                        <br>
+                        <strong>telegram_qbittorrent.py ↔ qBittorrent</strong><br>
+                        └─ HTTP API (puerto 8989, Basic Auth)<br>
+                        <br>
+                        <strong>torrent_mover.py ↔ qBittorrent</strong><br>
+                        └─ HTTP API (puerto 8989, Basic Auth)<br>
+                        <br>
+                        <strong>Scripts ↔ NAS</strong><br>
+                        └─ NFS Mounts (sistema de archivos)
+                    </p>
+                </div>
+            </div>
+            
+            <!-- TAB 5: Troubleshooting -->
+            <div id="troubleshooting" class="tab-content">
+                <h2>🔧 Guía de Solución de Problemas</h2>
+                
+                <div class="section">
+                    <h3>❌ Error: "no_session"</h3>
+                    <p><strong>Causa</strong>: qBittorrent no responde o credenciales inválidas<br>
+                    <strong>Solución</strong>:</p>
+                    <div class="code-block">
+# Verificar puerto
+netstat -tulpn | grep qbittorrent
+
+# Probar conectividad
+curl -u admin:password http://192.168.1.49:8989/api/v2/app/webapiVersion
+
+# Actualizar .env si es necesario
+cat ~/.env | grep QB_
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h3>❌ Error: "Connection timeout"</h3>
+                    <p><strong>Causa</strong>: NAS no montado o rutas inaccesibles<br>
+                    <strong>Solución</strong>:</p>
+                    <div class="code-block">
+# Verificar montajes
+mount | grep /mnt/
+
+# Remontar si es necesario
+sudo mount -t nfs nas:/export/series /mnt/series
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h3>❌ torrent_mover.py No Inicia</h3>
+                    <p><strong>Solución</strong>:</p>
+                    <div class="code-block">
+# Ver logs
+sudo journalctl -u torrent-mover -f
+
+# Instalar dependencias
+pip install -r requirements.txt
+
+# Reiniciar service
+sudo systemctl restart torrent-mover.service
+                    </div>
+                </div>
+                
+                <div class="section">
+                    <h3>❌ Telegram No Recibe Mensajes</h3>
+                    <p><strong>Solución</strong>:</p>
+                    <div class="code-block">
+# Verificar token
+python3 -c "import requests; print(requests.get('https://api.telegram.org/bot[TOKEN]/getMe').text)"
+
+# Ver si script está corriendo
+ps aux | grep telegram_qbittorrent | grep -v grep
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="footer">
+            <p>Torrent Automation System v1.0.0 | Última actualización: Agosto 2026</p>
+            <p>Autor: Jose Audisio | Email: jmaudisio@gmail.com</p>
+        </div>
+    </div>
+    
+    <script>
+        mermaid.initialize({ startOnLoad: true, theme: 'default' });
+        
+        function switchTab(evt, tabName) {
+            const tabContents = document.getElementsByClassName('tab-content');
+            for (let i = 0; i < tabContents.length; i++) {
+                tabContents[i].classList.remove('active');
+            }
+            
+            const tabBtns = document.getElementsByClassName('tab-btn');
+            for (let i = 0; i < tabBtns.length; i++) {
+                tabBtns[i].classList.remove('active');
+            }
+            
+            document.getElementById(tabName).classList.add('active');
+            evt.currentTarget.classList.add('active');
+        }
+    </script>
+</body>
+</html>
