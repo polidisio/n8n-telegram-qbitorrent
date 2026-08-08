@@ -20,7 +20,11 @@ def get_completed_torrents():
         url = f"{QB_URL}/api/v2/torrents/info?filter=completed"
         response = requests.get(url, auth=(QB_USER, QB_PASS), timeout=5)
         return response.json() if response.status_code == 200 else []
-    except:
+    except requests.RequestException as e:
+        logger.warning(f"Error obtaining completed torrents: {e}")
+        return []
+    except (ValueError, json.JSONDecodeError) as e:
+        logger.warning(f"Error parsing qBittorrent response: {e}")
         return []
 
 def is_series(filename):
