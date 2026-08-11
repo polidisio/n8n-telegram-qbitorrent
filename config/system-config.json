@@ -81,15 +81,15 @@
   },
   "environment": {
     "telegram": {
-      "BOT_TOKEN": "8607407126:AAGPIVzU4tSFU3OCa0KVis9EgUUpovyTIUE",
-      "CHAT_ID": "5640773790",
-      "description": "Telegram Bot credentials"
+      "BOT_TOKEN": "${TELEGRAM_BOT}",
+      "CHAT_ID": "${TELEGRAM_CHAT}",
+      "description": "Telegram Bot credentials (from env vars)"
     },
     "qbittorrent": {
-      "URL": "http://192.168.1.49:8989",
-      "USER": "admin",
-      "PASS": "analgilasa",
-      "description": "qBittorrent API credentials"
+      "URL": "${QB_URL}",
+      "USER": "${QB_USER}",
+      "PASS": "${QB_PASS}",
+      "description": "qBittorrent API credentials (from env vars)"
     },
     "storage": {
       "SERIES_PATH": "/mnt/series",
