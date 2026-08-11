@@ -4,9 +4,9 @@ from pathlib import Path
 from datetime import datetime
 import time
 
-QB_URL = os.getenv("QB_URL", "http://192.168.1.49:8080")
-QB_USER = os.getenv("QB_USER", "admin")
-QB_PASS = os.getenv("QB_PASS", "adminPassword")
+QB_URL = os.getenv("QB_URL")  # Required - no default
+QB_USER = os.getenv("QB_USER")  # Required - no default
+QB_PASS = os.getenv("QB_PASS")  # Required - no default
 TELEGRAM_BOT = os.getenv("TELEGRAM_BOT", "")
 TELEGRAM_CHAT = os.getenv("TELEGRAM_CHAT", "")
 SERIES_PATH = Path(os.getenv("SERIES_PATH", "/mnt/series"))
@@ -20,7 +20,8 @@ def get_completed_torrents():
         url = f"{QB_URL}/api/v2/torrents/info?filter=completed"
         response = requests.get(url, auth=(QB_USER, QB_PASS), timeout=5)
         return response.json() if response.status_code == 200 else []
-    except:
+    except requests.RequestException as e:
+        logger.error(f"Error fetching torrents: {e}")
         return []
 
 def is_series(filename):
